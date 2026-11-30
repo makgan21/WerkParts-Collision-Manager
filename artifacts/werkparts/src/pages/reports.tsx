@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   BarChart2,
   Building2,
-  CalendarDays,
   CircleDollarSign,
   PackageSearch,
   Users,
@@ -15,10 +14,9 @@ import { REPORT_DEFINITIONS, type ReportId } from "@/lib/report-definitions";
 
 const reportIcons = {
   "technician-usage": Users,
-  "monthly-revenue": CalendarDays,
-  "yearly-revenue": CircleDollarSign,
+  "gross-profit": CircleDollarSign,
   "insurance-usage": Building2,
-  "clip-usage": PackageSearch,
+  "fastener-usage": PackageSearch,
 } satisfies Record<ReportId, typeof Users>;
 
 export default function Reports() {
@@ -47,7 +45,9 @@ export default function Reports() {
         <BarChart2 className="w-7 h-7 text-primary" />
         <div>
           <h1 className="text-3xl font-black uppercase tracking-tight">Reports</h1>
-          <p className="text-muted-foreground">Choose a report to view, then print it when you’re ready.</p>
+          <p className="text-muted-foreground">
+            Choose a report, then drill from year to month to day and individual invoices.
+          </p>
         </div>
       </div>
 

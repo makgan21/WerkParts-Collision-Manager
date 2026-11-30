@@ -230,6 +230,74 @@ export interface Reports {
   clipUsage: ClipUsageReport[];
 }
 
+export type ReportDrilldownReportId = typeof ReportDrilldownReportId[keyof typeof ReportDrilldownReportId];
+
+
+export const ReportDrilldownReportId = {
+  'technician-usage': 'technician-usage',
+  'gross-profit': 'gross-profit',
+  'insurance-usage': 'insurance-usage',
+  'fastener-usage': 'fastener-usage',
+} as const;
+
+export type ReportDrilldownLevel = typeof ReportDrilldownLevel[keyof typeof ReportDrilldownLevel];
+
+
+export const ReportDrilldownLevel = {
+  year: 'year',
+  month: 'month',
+  day: 'day',
+  invoices: 'invoices',
+} as const;
+
+export interface ReportFilterOption {
+  id: string;
+  label: string;
+}
+
+export interface ReportDrilldownRow {
+  key: string;
+  label: string;
+  invoiceCount: number;
+  grossProfit: string;
+  quantity: number;
+  estimatedCostItemCount: number;
+  /** @nullable */
+  invoiceId: number | null;
+  /** @nullable */
+  invoiceNumber: string | null;
+  /** @nullable */
+  roNumber: string | null;
+  /** @nullable */
+  date: string | null;
+  /** @nullable */
+  technician: string | null;
+  /** @nullable */
+  insuranceCompany: string | null;
+  /** @nullable */
+  vehicle: string | null;
+  /** @nullable */
+  invoiceTotal: string | null;
+  /** @nullable */
+  itemSummary: string | null;
+}
+
+export interface ReportDrilldown {
+  reportId: ReportDrilldownReportId;
+  level: ReportDrilldownLevel;
+  /** @nullable */
+  year: string | null;
+  /** @nullable */
+  month: string | null;
+  /** @nullable */
+  day: string | null;
+  /** @nullable */
+  filterId: string | null;
+  filterOptions: ReportFilterOption[];
+  estimatedCostItemCount: number;
+  rows: ReportDrilldownRow[];
+}
+
 export interface Technician {
   id: number;
   name: string;
@@ -326,4 +394,42 @@ export type ListInvoicesParams = {
 search?: string;
 status?: string;
 };
+
+export type GetReportDrilldownParams = {
+reportId: GetReportDrilldownReportId;
+level: GetReportDrilldownLevel;
+/**
+ * @pattern ^\d{4}$
+ */
+year?: string;
+/**
+ * @pattern ^(0[1-9]|1[0-2])$
+ */
+month?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+day?: string;
+filterId?: string;
+};
+
+export type GetReportDrilldownReportId = typeof GetReportDrilldownReportId[keyof typeof GetReportDrilldownReportId];
+
+
+export const GetReportDrilldownReportId = {
+  'technician-usage': 'technician-usage',
+  'gross-profit': 'gross-profit',
+  'insurance-usage': 'insurance-usage',
+  'fastener-usage': 'fastener-usage',
+} as const;
+
+export type GetReportDrilldownLevel = typeof GetReportDrilldownLevel[keyof typeof GetReportDrilldownLevel];
+
+
+export const GetReportDrilldownLevel = {
+  year: 'year',
+  month: 'month',
+  day: 'day',
+  invoices: 'invoices',
+} as const;
 

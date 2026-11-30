@@ -710,3 +710,52 @@ export const GetReportsResponse = zod.object({
 })
 
 
+/**
+ * @summary Get a year, month, day, or invoice report view
+ */
+export const getReportDrilldownQueryYearRegExp = new RegExp('^\\d{4}$');
+export const getReportDrilldownQueryMonthRegExp = new RegExp('^(0[1-9]|1[0-2])$');
+export const getReportDrilldownQueryDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetReportDrilldownQueryParams = zod.object({
+  "reportId": zod.enum(['technician-usage', 'gross-profit', 'insurance-usage', 'fastener-usage']),
+  "level": zod.enum(['year', 'month', 'day', 'invoices']),
+  "year": zod.coerce.string().regex(getReportDrilldownQueryYearRegExp).optional(),
+  "month": zod.coerce.string().regex(getReportDrilldownQueryMonthRegExp).optional(),
+  "day": zod.coerce.string().regex(getReportDrilldownQueryDayRegExp).optional(),
+  "filterId": zod.coerce.string().optional()
+})
+
+export const GetReportDrilldownResponse = zod.object({
+  "reportId": zod.enum(['technician-usage', 'gross-profit', 'insurance-usage', 'fastener-usage']),
+  "level": zod.enum(['year', 'month', 'day', 'invoices']),
+  "year": zod.string().nullable(),
+  "month": zod.string().nullable(),
+  "day": zod.string().nullable(),
+  "filterId": zod.string().nullable(),
+  "filterOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "estimatedCostItemCount": zod.number(),
+  "rows": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "invoiceCount": zod.number(),
+  "grossProfit": zod.string(),
+  "quantity": zod.number(),
+  "estimatedCostItemCount": zod.number(),
+  "invoiceId": zod.number().nullable(),
+  "invoiceNumber": zod.string().nullable(),
+  "roNumber": zod.string().nullable(),
+  "date": zod.string().nullable(),
+  "technician": zod.string().nullable(),
+  "insuranceCompany": zod.string().nullable(),
+  "vehicle": zod.string().nullable(),
+  "invoiceTotal": zod.string().nullable(),
+  "itemSummary": zod.string().nullable()
+}))
+})
+
+

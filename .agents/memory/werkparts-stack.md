@@ -29,7 +29,6 @@ Fixed to `top-[5%]` with no translate-y, plus `max-h-[90vh] overflow-y-auto` for
 ## App structure decisions
 - `/` redirects to `/invoices/new` (main workflow is invoicing)
 - Dashboard accessible at `/dashboard`
-- Settings (gear icon) at bottom of sidebar — contains Technicians, Insurance Companies, Suppliers, Appearance
 - Suppliers moved from main nav into Settings
 - Invoice statuses: draft | finalized | voided (NOT "paid")
 

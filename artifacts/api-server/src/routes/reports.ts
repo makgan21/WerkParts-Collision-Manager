@@ -1,11 +1,15 @@
 import { Router, type IRouter } from "express";
 import {
-  db,
-  invoiceItemsTable,
-  invoicesTable,
-  partsTable,
-  crossReferencesTable,
-} from "@workspace/db";
+  GetReportDrilldownQueryParams,
+  GetReportDrilldownResponse,
+} from "@workspace/api-zod";
+import {
+  getEstimatedCostItemCount,
+  getFastenerDetails,
+  getInvoiceGrossProfit,
+  getItemGrossProfit,
+  loadReportDataset,
+} from "../lib/report-data";
 
 const router: IRouter = Router();
 const monthNames = [
@@ -50,102 +54,20 @@ function formatUsage(map: Map<string, UsageAccumulator>) {
     .sort((a, b) => Number(b.grossProfit) - Number(a.grossProfit));
 }
 
-function parseCost(value: string | null | undefined): number | null {
-  if (value == null || value.trim() === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
-
 router.get("/reports", async (_req, res): Promise<void> => {
-  const [invoices, invoiceItems, parts, crossReferences] = await Promise.all([
-    db.select().from(invoicesTable),
-    db.select().from(invoiceItemsTable),
-    db
-      .select({
-        id: partsTable.id,
-        partNumber: partsTable.partNumber,
-        description: partsTable.description,
-        priceEach: partsTable.priceEach,
-      })
-      .from(partsTable)
-      .orderBy(partsTable.id),
-    db
-      .select({
-        partId: crossReferencesTable.partId,
-        referenceNumber: crossReferencesTable.referenceNumber,
-      })
-      .from(crossReferencesTable)
-      .orderBy(crossReferencesTable.id),
-  ]);
+  const {
+    invoices,
+    invoiceItems,
+    resolvedCosts,
+    estimatedCostItemCount,
+    findCatalogPart,
+  } = await loadReportDataset();
 
-  const partsById = new Map(parts.map((part) => [part.id, part]));
-  const partsByNumber = new Map<string, (typeof parts)[number]>();
-  for (const part of parts) {
-    const key = part.partNumber.trim().toLowerCase();
-    if (key && !partsByNumber.has(key)) partsByNumber.set(key, part);
-  }
-  const partIdByCrossReference = new Map<string, number>();
-  for (const reference of crossReferences) {
-    const key = reference.referenceNumber.trim().toLowerCase();
-    if (key && !partIdByCrossReference.has(key)) {
-      partIdByCrossReference.set(key, reference.partId);
-    }
-  }
-
-  const findCatalogPart = (item: (typeof invoiceItems)[number]) => {
-    const byId = item.partId == null ? undefined : partsById.get(item.partId);
-    if (byId) return byId;
-
-    const normalizedPartNumber = item.partNumber.trim().toLowerCase();
-    const byNumber = partsByNumber.get(normalizedPartNumber);
-    if (byNumber) return byNumber;
-
-    const crossReferencePartId =
-      partIdByCrossReference.get(normalizedPartNumber);
-    return crossReferencePartId == null
-      ? undefined
-      : partsById.get(crossReferencePartId);
-  };
-
-  let estimatedCostItemCount = 0;
-  const costByInvoice = new Map<number, number>();
-  const resolvedCosts = new Map<
-    number,
-    { unitCost: number; isEstimated: boolean }
-  >();
-
+  const invoiceItemsById = new Map<number, typeof invoiceItems>();
   for (const item of invoiceItems) {
-    const storedCost = parseCost(item.unitCost);
-    if (storedCost != null) {
-      resolvedCosts.set(item.id, {
-        unitCost: storedCost,
-        isEstimated: item.unitCostIsEstimated,
-      });
-    } else {
-      const catalogCost = parseCost(findCatalogPart(item)?.priceEach);
-      if (catalogCost != null) {
-        resolvedCosts.set(item.id, { unitCost: catalogCost, isEstimated: false });
-      } else {
-        const saleUnitPrice = Number(item.unitPrice);
-        if (!Number.isFinite(saleUnitPrice) || saleUnitPrice < 0) {
-          throw new Error(
-            `Cannot estimate cost for invoice item ${item.id}: invalid unit price.`,
-          );
-        }
-        resolvedCosts.set(item.id, {
-          unitCost: saleUnitPrice * 0.6,
-          isEstimated: true,
-        });
-      }
-    }
-
-    const itemCost = resolvedCosts.get(item.id)!;
-    if (itemCost.isEstimated) estimatedCostItemCount += 1;
-    const lineCost = itemCost.unitCost * Number(item.quantity);
-    costByInvoice.set(
-      item.invoiceId,
-      (costByInvoice.get(item.invoiceId) ?? 0) + lineCost,
-    );
+    const items = invoiceItemsById.get(item.invoiceId) ?? [];
+    items.push(item);
+    invoiceItemsById.set(item.invoiceId, items);
   }
 
   const technicianUsage = new Map<string, UsageAccumulator>();
@@ -159,8 +81,10 @@ router.get("/reports", async (_req, res): Promise<void> => {
     if (!Number.isFinite(sales)) {
       throw new Error(`Cannot calculate gross profit for invoice ${invoice.id}.`);
     }
-    const grossProfit = Number(
-      (sales - (costByInvoice.get(invoice.id) ?? 0)).toFixed(2),
+    const grossProfit = getInvoiceGrossProfit(
+      invoice,
+      invoiceItemsById.get(invoice.id) ?? [],
+      resolvedCosts,
     );
     grossProfitByInvoice.set(invoice.id, grossProfit);
 
@@ -207,20 +131,10 @@ router.get("/reports", async (_req, res): Promise<void> => {
   >();
 
   for (const item of invoiceItems) {
-    const catalogPart = findCatalogPart(item);
-    const partNumber = catalogPart?.partNumber ?? item.partNumber;
-    const description = catalogPart?.description ?? item.description;
-    const clipDescription = `${partNumber} ${description}`.toLowerCase();
-    const isClipStyleFastener =
-      /\b(clip|retainer|rivet|fastener|pin)\b/.test(clipDescription);
-    const isGrommet =
-      /\bgrommet\b/.test(clipDescription) &&
-      !/\b(screw|nut|washer)\b/.test(clipDescription);
-    if (!isClipStyleFastener && !isGrommet) continue;
+    const fastener = getFastenerDetails(item, findCatalogPart);
+    if (!fastener) continue;
 
-    const key = catalogPart
-      ? `part:${catalogPart.id}`
-      : `value:${partNumber.trim().toLowerCase()}|${description.trim().toLowerCase()}`;
+    const { filterId: key, partNumber, description } = fastener;
     const existing = clipUsage.get(key) ?? {
       partNumber,
       description,
@@ -229,11 +143,7 @@ router.get("/reports", async (_req, res): Promise<void> => {
       grossProfit: 0,
     };
 
-    const itemCost = resolvedCosts.get(item.id)!;
-    const sales = Number(item.totalPrice ?? 0);
-    const grossProfit = Number(
-      (sales - itemCost.unitCost * Number(item.quantity)).toFixed(2),
-    );
+    const grossProfit = getItemGrossProfit(item, resolvedCosts);
     existing.quantity += Number(item.quantity ?? 0);
     existing.invoiceIds.add(item.invoiceId);
     existing.grossProfit += grossProfit;
@@ -264,6 +174,275 @@ router.get("/reports", async (_req, res): Promise<void> => {
           Number(b.grossProfit) - Number(a.grossProfit),
       ),
   });
+});
+
+router.get("/reports/drilldown", async (req, res): Promise<void> => {
+  const parsed = GetReportDrilldownQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { reportId, level, year, month, day } = parsed.data;
+  const filterId = parsed.data.filterId || null;
+  const hasPeriodShape =
+    (level === "year" && !year && !month && !day) ||
+    (level === "month" && Boolean(year) && !month && !day) ||
+    (level === "day" && Boolean(year && month) && !day) ||
+    (level === "invoices" && Boolean(year && month && day));
+  const dayDate = day ? new Date(`${day}T00:00:00.000Z`) : null;
+  const dayIsValid =
+    !day ||
+    (dayDate != null &&
+      !Number.isNaN(dayDate.getTime()) &&
+      dayDate.toISOString().slice(0, 10) === day);
+  const dayMatchesSelection =
+    !day ||
+    (day.slice(0, 4) === year && day.slice(5, 7) === month);
+
+  if (
+    !hasPeriodShape ||
+    !dayIsValid ||
+    !dayMatchesSelection ||
+    (reportId === "gross-profit" && filterId)
+  ) {
+    res.status(400).json({ error: "Invalid report level or date selection." });
+    return;
+  }
+
+  const dataset = await loadReportDataset();
+  const {
+    invoices,
+    invoiceItems,
+    resolvedCosts,
+    findCatalogPart,
+  } = dataset;
+
+  const invoiceItemsById = new Map<number, typeof invoiceItems>();
+  for (const item of invoiceItems) {
+    const items = invoiceItemsById.get(item.invoiceId) ?? [];
+    items.push(item);
+    invoiceItemsById.set(item.invoiceId, items);
+  }
+
+  const filterLabels = new Map<string, string>();
+  if (reportId === "technician-usage") {
+    for (const invoice of invoices) {
+      const technician = invoice.techName.trim() || "Unknown";
+      filterLabels.set(technician, technician);
+    }
+  } else if (reportId === "insurance-usage") {
+    for (const invoice of invoices) {
+      const company = invoice.insuranceCompany.trim() || "Unknown";
+      filterLabels.set(company, company);
+    }
+  } else if (reportId === "fastener-usage") {
+    for (const item of invoiceItems) {
+      const fastener = getFastenerDetails(item, findCatalogPart);
+      if (fastener) {
+        filterLabels.set(
+          fastener.filterId,
+          `${fastener.partNumber} — ${fastener.description}`,
+        );
+      }
+    }
+  }
+
+  const filterOptions = Array.from(filterLabels.entries())
+    .map(([id, label]) => ({ id, label }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  type ReportRecord = {
+    invoice: (typeof invoices)[number];
+    grossProfit: number;
+    quantity: number;
+    estimatedCostItemCount: number;
+    itemSummary: string | null;
+  };
+
+  const records: ReportRecord[] = [];
+  let estimatedCostItemCount = 0;
+
+  for (const invoice of invoices) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(invoice.date)) continue;
+    if (year && !invoice.date.startsWith(`${year}-`)) continue;
+    if (month && !invoice.date.startsWith(`${year}-${month}-`)) continue;
+    if (day && invoice.date !== day) continue;
+
+    const items = invoiceItemsById.get(invoice.id) ?? [];
+    let grossProfit = 0;
+    let quantity = 0;
+    let estimatedCount = 0;
+    let itemSummary: string | null = null;
+
+    if (reportId === "technician-usage") {
+      const technician = invoice.techName.trim() || "Unknown";
+      if (filterId && technician !== filterId) continue;
+      grossProfit = getInvoiceGrossProfit(invoice, items, resolvedCosts);
+      estimatedCount = getEstimatedCostItemCount(items, resolvedCosts);
+    } else if (reportId === "insurance-usage") {
+      const company = invoice.insuranceCompany.trim() || "Unknown";
+      if (filterId && company !== filterId) continue;
+      grossProfit = getInvoiceGrossProfit(invoice, items, resolvedCosts);
+      estimatedCount = getEstimatedCostItemCount(items, resolvedCosts);
+    } else if (reportId === "gross-profit") {
+      grossProfit = getInvoiceGrossProfit(invoice, items, resolvedCosts);
+      estimatedCount = getEstimatedCostItemCount(items, resolvedCosts);
+    } else {
+      const matchingFasteners = items.flatMap((item) => {
+        const details = getFastenerDetails(item, findCatalogPart);
+        if (!details || (filterId && details.filterId !== filterId)) return [];
+        return [{ item, details }];
+      });
+      if (matchingFasteners.length === 0) continue;
+
+      const quantitiesByPart = new Map<string, number>();
+      for (const { item, details } of matchingFasteners) {
+        grossProfit += getItemGrossProfit(item, resolvedCosts);
+        quantity += Number(item.quantity ?? 0);
+        estimatedCount += Number(resolvedCosts.get(item.id)?.isEstimated ?? false);
+        quantitiesByPart.set(
+          details.filterId,
+          (quantitiesByPart.get(details.filterId) ?? 0) +
+            Number(item.quantity ?? 0),
+        );
+      }
+
+      itemSummary = Array.from(quantitiesByPart.entries())
+        .map(([id, usedQuantity]) => {
+          const label = filterLabels.get(id) ?? id;
+          return `${label} × ${usedQuantity}`;
+        })
+        .join("; ");
+    }
+
+    estimatedCostItemCount += estimatedCount;
+    records.push({
+      invoice,
+      grossProfit: Number(grossProfit.toFixed(2)),
+      quantity,
+      estimatedCostItemCount: estimatedCount,
+      itemSummary,
+    });
+  }
+
+  if (level === "invoices") {
+    const rows = records
+      .sort((a, b) => b.invoice.id - a.invoice.id)
+      .map(({ invoice, grossProfit, quantity, estimatedCostItemCount: estimatedCount, itemSummary }) => ({
+        key: String(invoice.id),
+        label: invoice.invoiceNumber || `Invoice ${invoice.id}`,
+        invoiceCount: 1,
+        grossProfit: grossProfit.toFixed(2),
+        quantity,
+        estimatedCostItemCount: estimatedCount,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        roNumber: invoice.roNumber,
+        date: invoice.date,
+        technician: invoice.techName.trim() || "Unknown",
+        insuranceCompany: invoice.insuranceCompany.trim() || "Unknown",
+        vehicle: [invoice.vehicleYear, invoice.vehicleMake, invoice.vehicleModel]
+          .filter(Boolean)
+          .join(" "),
+        invoiceTotal: invoice.totalAmount ?? "0",
+        itemSummary,
+      }));
+
+    res.json(
+      GetReportDrilldownResponse.parse({
+        reportId,
+        level,
+        year: year ?? null,
+        month: month ?? null,
+        day: day ?? null,
+        filterId,
+        filterOptions,
+        estimatedCostItemCount,
+        rows,
+      }),
+    );
+    return;
+  }
+
+  type PeriodBucket = {
+    key: string;
+    label: string;
+    invoiceCount: number;
+    grossProfit: number;
+    quantity: number;
+    estimatedCostItemCount: number;
+  };
+  const buckets = new Map<string, PeriodBucket>();
+
+  for (const record of records) {
+    const date = record.invoice.date;
+    const key =
+      level === "year"
+        ? date.slice(0, 4)
+        : level === "month"
+          ? date.slice(5, 7)
+          : date;
+    const label =
+      level === "year"
+        ? key
+        : level === "month"
+          ? monthNames[Number(key) - 1] ?? key
+          : new Intl.DateTimeFormat("en-US", {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              timeZone: "UTC",
+            }).format(new Date(`${key}T12:00:00Z`));
+    const bucket = buckets.get(key) ?? {
+      key,
+      label,
+      invoiceCount: 0,
+      grossProfit: 0,
+      quantity: 0,
+      estimatedCostItemCount: 0,
+    };
+
+    bucket.invoiceCount += 1;
+    bucket.grossProfit += record.grossProfit;
+    bucket.quantity += record.quantity;
+    bucket.estimatedCostItemCount += record.estimatedCostItemCount;
+    buckets.set(key, bucket);
+  }
+
+  const rows = Array.from(buckets.values())
+    .sort((a, b) =>
+      level === "year"
+        ? b.key.localeCompare(a.key)
+        : a.key.localeCompare(b.key),
+    )
+    .map((bucket) => ({
+      ...bucket,
+      grossProfit: bucket.grossProfit.toFixed(2),
+      invoiceId: null,
+      invoiceNumber: null,
+      roNumber: null,
+      date: null,
+      technician: null,
+      insuranceCompany: null,
+      vehicle: null,
+      invoiceTotal: null,
+      itemSummary: null,
+    }));
+
+  res.json(
+    GetReportDrilldownResponse.parse({
+      reportId,
+      level,
+      year: year ?? null,
+      month: month ?? null,
+      day: day ?? null,
+      filterId,
+      filterOptions,
+      estimatedCostItemCount,
+      rows,
+    }),
+  );
 });
 
 export default router;

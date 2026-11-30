@@ -2,27 +2,22 @@ export const REPORT_DEFINITIONS = [
   {
     id: "technician-usage",
     title: "Technician Usage",
-    description: "Invoices, gross profit, and average gross profit by technician.",
+    description: "Filter by technician, then drill through years, months, days, and invoices.",
   },
   {
-    id: "monthly-revenue",
-    title: "Monthly Gross Profit",
-    description: "Gross profit and invoice volume grouped by month.",
-  },
-  {
-    id: "yearly-revenue",
-    title: "Yearly Gross Profit",
-    description: "Year-over-year gross profit and invoice totals.",
+    id: "gross-profit",
+    title: "Gross Profit",
+    description: "Track gross profit by year, month, day, and invoice.",
   },
   {
     id: "insurance-usage",
     title: "Insurance Company Usage",
-    description: "Invoice volume and gross profit by insurance company.",
+    description: "Filter by insurer, then drill through years, months, days, and invoices.",
   },
   {
-    id: "clip-usage",
-    title: "Clip Usage",
-    description: "Clips, retainers, rivets, grommets, and pins ranked by quantity used.",
+    id: "fastener-usage",
+    title: "Fastener Usage",
+    description: "Filter a fastener to track quantities and matching invoices over time.",
   },
 ] as const;
 

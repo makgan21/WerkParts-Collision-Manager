@@ -24,6 +24,7 @@ import type {
   CrossReferenceInput,
   DashboardStats,
   ErrorResponse,
+  GetReportDrilldownParams,
   HealthStatus,
   InsuranceCompany,
   InsuranceCompanyInput,
@@ -38,6 +39,7 @@ import type {
   PartUpdate,
   PricingSettings,
   PricingSettingsInput,
+  ReportDrilldown,
   Reports,
   ShopProfile,
   ShopProfileInput,
@@ -2659,6 +2661,90 @@ export function useGetReports<TData = Awaited<ReturnType<typeof getReports>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetReportsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetReportDrilldownUrl = (params: GetReportDrilldownParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/drilldown?${stringifiedParams}` : `/api/reports/drilldown`
+}
+
+/**
+ * @summary Get a year, month, day, or invoice report view
+ */
+export const getReportDrilldown = async (params: GetReportDrilldownParams, options?: Parameters<typeof customFetch>[1]): Promise<ReportDrilldown> => {
+
+  return customFetch<ReportDrilldown>(getGetReportDrilldownUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReportDrilldownQueryKey = (params?: GetReportDrilldownParams,) => {
+    return [
+    `/api/reports/drilldown`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetReportDrilldownQueryOptions = <TData = Awaited<ReturnType<typeof getReportDrilldown>>, TError = ErrorType<ErrorResponse>>(params: GetReportDrilldownParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReportDrilldown>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReportDrilldownQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReportDrilldown>>> = ({ signal }) => getReportDrilldown(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReportDrilldown>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetReportDrilldownQueryResult = NonNullable<Awaited<ReturnType<typeof getReportDrilldown>>>
+export type GetReportDrilldownQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get a year, month, day, or invoice report view
+ */
+
+export function useGetReportDrilldown<TData = Awaited<ReturnType<typeof getReportDrilldown>>, TError = ErrorType<ErrorResponse>>(
+ params: GetReportDrilldownParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReportDrilldown>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetReportDrilldownQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

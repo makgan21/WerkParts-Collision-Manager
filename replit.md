@@ -50,9 +50,8 @@ Hardware Pit is a fastener-invoicing and parts-management app for collision repa
 - **Dashboard** — recent invoices, revenue stats, parts-by-category breakdown
 - **Invoices** — create, view, edit, delete invoices; each invoice has RO number, date, tech, vehicle info, insurance company, and line items with part number, qty, unit price, total; prints cleanly with "OEM Authorized Price" label
 - **Parts Catalog** — manage on-hand fastener inventory (clips, retainers, nuts, bolts) with part numbers, pricing, and stock quantities
-- **Pricing Settings** — set the shop's default customer markup, initially 40%; catalog prices and new invoice defaults use the saved percentage
-- **Suppliers** — manage fastener supplier contact information
-- **Reports** — technician usage, monthly and yearly gross profit, insurance usage, and most-used clips, with printable detail views
+- **Settings** — separate tabs for Technicians, Insurance Companies, and Suppliers; Shop Settings combines customer pricing, invoice logo, and appearance
+- **Reports** — Technician Usage, Gross Profit, Insurance Company Usage, and Fastener Usage, each drillable from year to month to day to invoices and printable
 - **Invoice Logo** — set, replace, or remove a logo for the local shop's printed invoices
 
 ## User preferences

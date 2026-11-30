@@ -13,13 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Settings as SettingsIcon, Users, ShieldCheck, Truck, Sun, Moon, Plus, Edit2, Trash2, ImagePlus, Percent } from "lucide-react";
+import { Settings as SettingsIcon, Users, ShieldCheck, Truck, Sun, Moon, Plus, Edit2, Trash2, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/lib/theme";
 import { formatCurrency } from "@/lib/utils";
 
-type Tab = "technicians" | "insurance" | "suppliers" | "pricing" | "branding" | "theme";
+type Tab = "technicians" | "insurance" | "suppliers" | "shop-settings";
 
 function LogoSection() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -248,6 +248,50 @@ function PricingSection() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function AppearanceSection() {
+  const { theme, setTheme } = useTheme();
+
+  return (
+    <section aria-labelledby="appearance-heading" className="space-y-4">
+      <div>
+        <h2 id="appearance-heading" className="text-xl font-black uppercase tracking-tight">
+          Appearance
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choose the theme used throughout this shop.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-4 max-w-sm">
+        {[
+          { value: "light" as const, label: "Light", icon: Sun, desc: "Bright, high contrast" },
+          { value: "dark" as const, label: "Dark", icon: Moon, desc: "Easy on the eyes" },
+        ].map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            aria-pressed={theme === opt.value}
+            onClick={() => setTheme(opt.value)}
+            className={`flex flex-col items-center gap-3 p-6 rounded-sm border-2 transition-all ${
+              theme === opt.value
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border hover:border-primary/50"
+            }`}
+          >
+            <opt.icon className="w-8 h-8" />
+            <div className="text-center">
+              <p className="font-black uppercase tracking-wider text-sm">{opt.label}</p>
+              <p className="text-xs text-muted-foreground">{opt.desc}</p>
+            </div>
+            {theme === opt.value && (
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Active</span>
+            )}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -510,7 +554,6 @@ function SuppliersSection() {
 // ── Main Settings Page ─────────────────────────────────────────────────────────
 export default function Settings() {
   const [tab, setTab] = useState<Tab>("technicians");
-  const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
 
   const { data: techs, isLoading: techsLoading } = useListTechnicians();
@@ -528,9 +571,7 @@ export default function Settings() {
     { key: "technicians", label: "Technicians", icon: Users },
     { key: "insurance", label: "Insurance", icon: ShieldCheck },
     { key: "suppliers", label: "Suppliers", icon: Truck },
-    { key: "pricing", label: "Pricing", icon: Percent },
-    { key: "branding", label: "Invoice Logo", icon: ImagePlus },
-    { key: "theme", label: "Appearance", icon: Sun },
+    { key: "shop-settings", label: "Shop Settings", icon: SettingsIcon },
   ];
 
   return (
@@ -539,7 +580,9 @@ export default function Settings() {
         <SettingsIcon className="w-7 h-7 text-primary" />
         <div>
           <h1 className="text-3xl font-black uppercase tracking-tight">Settings</h1>
-          <p className="text-muted-foreground">Manage customer pricing, shop branding, technicians, insurers, suppliers, and appearance.</p>
+          <p className="text-muted-foreground">
+            Manage technicians, insurance companies, suppliers, pricing, invoice logo, and appearance.
+          </p>
         </div>
       </div>
 
@@ -590,38 +633,13 @@ export default function Settings() {
 
       {tab === "suppliers" && <SuppliersSection />}
 
-      {tab === "pricing" && <PricingSection />}
-
-      {tab === "branding" && <LogoSection />}
-
-      {tab === "theme" && (
-        <div className="space-y-6">
-          <h2 className="text-xl font-black uppercase tracking-tight">Appearance</h2>
-          <div className="grid grid-cols-2 gap-4 max-w-sm">
-            {[
-              { value: "light" as const, label: "Light", icon: Sun, desc: "Bright, high contrast" },
-              { value: "dark" as const, label: "Dark", icon: Moon, desc: "Easy on the eyes" },
-            ].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setTheme(opt.value)}
-                className={`flex flex-col items-center gap-3 p-6 rounded-sm border-2 transition-all ${
-                  theme === opt.value
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border hover:border-primary/50"
-                }`}
-              >
-                <opt.icon className="w-8 h-8" />
-                <div className="text-center">
-                  <p className="font-black uppercase tracking-wider text-sm">{opt.label}</p>
-                  <p className="text-xs text-muted-foreground">{opt.desc}</p>
-                </div>
-                {theme === opt.value && (
-                  <span className="text-xs font-bold uppercase tracking-wider text-primary">Active</span>
-                )}
-              </button>
-            ))}
-          </div>
+      {tab === "shop-settings" && (
+        <div className="space-y-12">
+          <PricingSection />
+          <hr className="border-border" />
+          <LogoSection />
+          <hr className="border-border" />
+          <AppearanceSection />
         </div>
       )}
     </div>

@@ -716,6 +716,61 @@ paths:
               schema:
                 $ref: "#/components/schemas/Reports"
 
+  /reports/drilldown:
+    get:
+      operationId: getReportDrilldown
+      tags: [reports]
+      summary: Get a year, month, day, or invoice report view
+      parameters:
+        - name: reportId
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [technician-usage, gross-profit, insurance-usage, fastener-usage]
+        - name: level
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [year, month, day, invoices]
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}$'
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^(0[1-9]|1[0-2])$'
+        - name: day
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}-\d{2}$'
+        - name: filterId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report rows and available category filters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportDrilldown"
+        "400":
+          description: Invalid report level or date selection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -1093,6 +1148,79 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ClipUsageReport"
+
+    ReportDrilldown:
+      type: object
+      required: [reportId, level, year, month, day, filterId, filterOptions, estimatedCostItemCount, rows]
+      properties:
+        reportId:
+          type: string
+          enum: [technician-usage, gross-profit, insurance-usage, fastener-usage]
+        level:
+          type: string
+          enum: [year, month, day, invoices]
+        year:
+          type: ["string", "null"]
+        month:
+          type: ["string", "null"]
+        day:
+          type: ["string", "null"]
+        filterId:
+          type: ["string", "null"]
+        filterOptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportFilterOption"
+        estimatedCostItemCount:
+          type: number
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportDrilldownRow"
+
+    ReportFilterOption:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+
+    ReportDrilldownRow:
+      type: object
+      required: [key, label, invoiceCount, grossProfit, quantity, estimatedCostItemCount, invoiceId, invoiceNumber, roNumber, date, technician, insuranceCompany, vehicle, invoiceTotal, itemSummary]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        invoiceCount:
+          type: number
+        grossProfit:
+          type: string
+        quantity:
+          type: number
+        estimatedCostItemCount:
+          type: number
+        invoiceId:
+          type: ["number", "null"]
+        invoiceNumber:
+          type: ["string", "null"]
+        roNumber:
+          type: ["string", "null"]
+        date:
+          type: ["string", "null"]
+        technician:
+          type: ["string", "null"]
+        insuranceCompany:
+          type: ["string", "null"]
+        vehicle:
+          type: ["string", "null"]
+        invoiceTotal:
+          type: ["string", "null"]
+        itemSummary:
+          type: ["string", "null"]
 
     Technician:
       type: object
