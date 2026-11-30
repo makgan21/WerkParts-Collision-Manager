@@ -6,6 +6,7 @@ import {
   useListInsuranceCompanies,
   useListParts,
   useListCrossReferences,
+  useGetPricingSettings,
 } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,11 @@ import { Label } from "@/components/ui/label";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
-import { findInvoicePart, getCustomerPrice } from "@/lib/invoice-part-lookup";
+import {
+  DEFAULT_CUSTOMER_MARKUP_PERCENT,
+  findInvoicePart,
+  getCustomerPrice,
+} from "@/lib/invoice-part-lookup";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR - 1989 }, (_, i) => String(CURRENT_YEAR + 1 - i));
@@ -42,6 +47,9 @@ export default function NewInvoice() {
   const { data: invoices } = useListInvoices();
   const { data: parts } = useListParts();
   const { data: crossReferences } = useListCrossReferences();
+  const { data: pricingSettings } = useGetPricingSettings();
+  const customerMarkupPercent =
+    pricingSettings?.customerMarkupPercent ?? DEFAULT_CUSTOMER_MARKUP_PERCENT;
 
   const [items, setItems] = useState([
     { id: Date.now(), partId: null as number | null, partNumber: "", description: "", quantity: 1, unitPrice: "" },
@@ -101,7 +109,7 @@ export default function NewInvoice() {
               partId: matchedPart.id,
               partNumber: String(value),
               description: matchedPart.description,
-              unitPrice: getCustomerPrice(matchedPart),
+              unitPrice: getCustomerPrice(matchedPart, customerMarkupPercent),
             };
           }
 
@@ -134,7 +142,7 @@ export default function NewInvoice() {
               partId: matchedPart.id,
               partNumber: value,
               description: matchedPart.description,
-              unitPrice: getCustomerPrice(matchedPart),
+              unitPrice: getCustomerPrice(matchedPart, customerMarkupPercent),
             }
           : item,
       ),

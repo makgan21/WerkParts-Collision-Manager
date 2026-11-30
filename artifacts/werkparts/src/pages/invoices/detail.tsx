@@ -8,6 +8,7 @@ import {
   useListParts,
   useListCrossReferences,
   useGetShopProfile,
+  useGetPricingSettings,
   type CrossReference,
   type Part,
 } from "@workspace/api-client-react";
@@ -23,7 +24,11 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetInvoiceQueryKey } from "@workspace/api-client-react";
-import { findInvoicePart, getCustomerPrice } from "@/lib/invoice-part-lookup";
+import {
+  DEFAULT_CUSTOMER_MARKUP_PERCENT,
+  findInvoicePart,
+  getCustomerPrice,
+} from "@/lib/invoice-part-lookup";
 
 const selectClass =
   "flex h-10 w-full rounded-sm border-2 border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-primary";
@@ -63,6 +68,7 @@ const getDraftItems = (
   invoice: any,
   parts: readonly Part[] | undefined,
   crossReferences: readonly CrossReference[] | undefined,
+  customerMarkupPercent = DEFAULT_CUSTOMER_MARKUP_PERCENT,
 ): DraftItem[] =>
   invoice.items.map((item: any) => {
     const matchedPart = parts?.find((part) => part.id === item.partId) ??
@@ -74,7 +80,9 @@ const getDraftItems = (
       partNumber: item.partNumber,
       description: item.description,
       quantity: item.quantity,
-      unitPrice: matchedPart ? getCustomerPrice(matchedPart) || item.unitPrice : item.unitPrice,
+      unitPrice: matchedPart
+        ? getCustomerPrice(matchedPart, customerMarkupPercent) || item.unitPrice
+        : item.unitPrice,
     };
   });
 
@@ -93,6 +101,9 @@ export default function InvoiceDetail() {
   const { data: parts } = useListParts();
   const { data: crossReferences } = useListCrossReferences();
   const { data: shopProfile } = useGetShopProfile();
+  const { data: pricingSettings } = useGetPricingSettings();
+  const customerMarkupPercent =
+    pricingSettings?.customerMarkupPercent ?? DEFAULT_CUSTOMER_MARKUP_PERCENT;
   const [isEditing, setIsEditing] = useState(false);
   const [draftData, setDraftData] = useState<DraftData | null>(null);
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
@@ -123,13 +134,13 @@ export default function InvoiceDetail() {
 
   const startEditing = () => {
     setDraftData(getDraftData(invoice));
-    setDraftItems(getDraftItems(invoice, parts, crossReferences));
+    setDraftItems(getDraftItems(invoice, parts, crossReferences, customerMarkupPercent));
     setIsEditing(true);
   };
 
   const cancelEditing = () => {
     setDraftData(getDraftData(invoice));
-    setDraftItems(getDraftItems(invoice, parts, crossReferences));
+    setDraftItems(getDraftItems(invoice, parts, crossReferences, customerMarkupPercent));
     setIsEditing(false);
   };
 
@@ -151,7 +162,7 @@ export default function InvoiceDetail() {
               partId: matchedPart.id,
               partNumber: String(value),
               description: matchedPart.description,
-              unitPrice: getCustomerPrice(matchedPart),
+              unitPrice: getCustomerPrice(matchedPart, customerMarkupPercent),
             };
           }
 
@@ -181,7 +192,7 @@ export default function InvoiceDetail() {
               partId: matchedPart.id,
               partNumber: value,
               description: matchedPart.description,
-              unitPrice: getCustomerPrice(matchedPart),
+              unitPrice: getCustomerPrice(matchedPart, customerMarkupPercent),
             }
           : item,
       ),

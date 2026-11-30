@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import {
   useListParts, useCreatePart, useUpdatePart, useDeletePart, useListSuppliers,
+  useGetPricingSettings,
   getListPartsQueryKey,
   useListCrossReferencesByPart, useCreateCrossReference, useUpdateCrossReference,
   useDeleteCrossReference, getListCrossReferencesByPartQueryKey,
@@ -15,6 +16,11 @@ import { Search, Plus, Edit2, Trash2, Upload, Link2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  DEFAULT_CUSTOMER_MARKUP_PERCENT,
+  getCostFromCustomerPrice,
+  getCustomerPrice,
+} from "@/lib/invoice-part-lookup";
 
 const selectClass =
   "flex h-10 w-full rounded-sm border-2 border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-primary";
@@ -310,6 +316,9 @@ export default function Parts() {
   const queryClient = useQueryClient();
 
   const { data: parts, isLoading } = useListParts({ search: search || undefined });
+  const { data: pricingSettings } = useGetPricingSettings();
+  const customerMarkupPercent =
+    pricingSettings?.customerMarkupPercent ?? DEFAULT_CUSTOMER_MARKUP_PERCENT;
 
   const { data: suppliers } = useListSuppliers();
   const auvecoSupplier = suppliers?.find(
@@ -437,10 +446,12 @@ export default function Parts() {
         let priceEach = parsePrice(readCell(row, columns.priceEach));
 
         // If a file only provides retail/customer pricing, convert it back to
-        // the stored cost so the existing Customer Price calculation remains consistent.
+        // the stored cost using the current customer markup.
         if (!priceEach) {
           const customerPrice = parseNumber(readCell(row, columns.customerPrice));
-          if (customerPrice != null) priceEach = (customerPrice * 0.6).toFixed(4);
+          if (customerPrice != null) {
+            priceEach = getCostFromCustomerPrice(customerPrice, customerMarkupPercent);
+          }
         }
 
         const supplierName = readCell(row, columns.supplier).toLowerCase();
@@ -537,11 +548,11 @@ export default function Parts() {
           <Label>Customer Price</Label>
           <div className="flex h-10 w-full items-center rounded-sm border-2 border-input bg-muted px-3 text-sm">
             {part?.priceEach
-              ? formatCurrency(Number(part.priceEach) / 0.60)
+              ? formatCurrency(getCustomerPrice(part, customerMarkupPercent))
               : "—"}
           </div>
           <p className="text-xs text-muted-foreground">
-            40% gross profit margin
+            {customerMarkupPercent}% markup
           </p>
         </div>
         <div className="space-y-2">
@@ -679,7 +690,7 @@ export default function Parts() {
                   </TableCell>
                   <TableCell className="text-right font-mono font-bold">
                     {part.priceEach
-                      ? formatCurrency(Number(part.priceEach) / 0.60)
+                      ? formatCurrency(getCustomerPrice(part, customerMarkupPercent))
                       : "—"}
                   </TableCell>
                   <TableCell>

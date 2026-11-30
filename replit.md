@@ -40,6 +40,7 @@ Hardware Pit is a fastener-invoicing and parts-management app for collision repa
 - Invoice items cascade-delete when an invoice is deleted
 - Creating an invoice decrements parts stock quantities automatically
 - All money values are stored/returned as decimal strings (not floats) to avoid floating-point errors
+- Customer markup defaults to 40% (`customer price = cost × 1.40`) and is stored per shop; changing it updates catalog prices and new invoice defaults, not saved invoice prices
 - Each shop uses a private SQLite database. The portable Windows build stores its data beside the app on the flash drive; an installed build stores data in that Windows user's application data folder.
 - Shared app packages include only the parts/vendor catalog. Shop invoices, technicians, insurers, and logos stay in each shop's private database.
 - Shops maintain their own parts catalog as vendors add products. Invoice retention/age limits are deferred; do not delete older invoices automatically.
@@ -49,6 +50,7 @@ Hardware Pit is a fastener-invoicing and parts-management app for collision repa
 - **Dashboard** — recent invoices, revenue stats, parts-by-category breakdown
 - **Invoices** — create, view, edit, delete invoices; each invoice has RO number, date, tech, vehicle info, insurance company, and line items with part number, qty, unit price, total; prints cleanly with "OEM Authorized Price" label
 - **Parts Catalog** — manage on-hand fastener inventory (clips, retainers, nuts, bolts) with part numbers, pricing, and stock quantities
+- **Pricing Settings** — set the shop's default customer markup, initially 40%; catalog prices and new invoice defaults use the saved percentage
 - **Suppliers** — manage fastener supplier contact information
 - **Reports** — technician usage, monthly and yearly gross profit, insurance usage, and most-used clips, with printable detail views
 - **Invoice Logo** — set, replace, or remove a logo for the local shop's printed invoices

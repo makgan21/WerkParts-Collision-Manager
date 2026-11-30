@@ -28,6 +28,8 @@ export * from './listPartsParams';
 export * from './part';
 export * from './partInput';
 export * from './partUpdate';
+export * from './pricingSettings';
+export * from './pricingSettingsInput';
 export * from './reports';
 export * from './shopProfile';
 export * from './shopProfileInput';

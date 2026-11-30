@@ -85,7 +85,8 @@ const schemaSql = `
 
   CREATE TABLE IF NOT EXISTS shop_profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    logo_data_url TEXT
+    logo_data_url TEXT,
+    customer_markup_percent TEXT NOT NULL DEFAULT '40'
   );
 `;
 
@@ -96,6 +97,15 @@ export function createDatabase(databasePath: string) {
 
   const client = new DatabaseSync(databasePath);
   client.exec(schemaSql);
+
+  const shopProfileColumns = client
+    .prepare("PRAGMA table_info(shop_profile)")
+    .all() as Array<{ name: string }>;
+  if (!shopProfileColumns.some((column) => column.name === "customer_markup_percent")) {
+    client.exec(
+      "ALTER TABLE shop_profile ADD COLUMN customer_markup_percent TEXT NOT NULL DEFAULT '40'",
+    );
+  }
 
   const invoiceItemColumns = client
     .prepare("PRAGMA table_info(invoice_items)")

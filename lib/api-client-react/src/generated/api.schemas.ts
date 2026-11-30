@@ -266,6 +266,22 @@ export interface ShopProfileInput {
   logoDataUrl: string | null;
 }
 
+export interface PricingSettings {
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  customerMarkupPercent: number;
+}
+
+export interface PricingSettingsInput {
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  customerMarkupPercent: number;
+}
+
 export interface CrossReference {
   id: number;
   partId: number;

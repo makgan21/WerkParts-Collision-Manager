@@ -608,6 +608,44 @@ export const UpdateShopProfileResponse = zod.object({
 
 
 /**
+ * @summary Get customer pricing settings
+ */
+export const getPricingSettingsResponseCustomerMarkupPercentMin = 0;
+export const getPricingSettingsResponseCustomerMarkupPercentMax = 1000;
+export const getPricingSettingsResponseCustomerMarkupPercentMultipleOf = 0.01;
+
+
+
+export const GetPricingSettingsResponse = zod.object({
+  "customerMarkupPercent": zod.number().min(getPricingSettingsResponseCustomerMarkupPercentMin).max(getPricingSettingsResponseCustomerMarkupPercentMax).multipleOf(getPricingSettingsResponseCustomerMarkupPercentMultipleOf)
+})
+
+
+/**
+ * @summary Update the default customer markup
+ */
+export const updatePricingSettingsBodyCustomerMarkupPercentMin = 0;
+export const updatePricingSettingsBodyCustomerMarkupPercentMax = 1000;
+export const updatePricingSettingsBodyCustomerMarkupPercentMultipleOf = 0.01;
+
+
+
+export const UpdatePricingSettingsBody = zod.object({
+  "customerMarkupPercent": zod.number().min(updatePricingSettingsBodyCustomerMarkupPercentMin).max(updatePricingSettingsBodyCustomerMarkupPercentMax).multipleOf(updatePricingSettingsBodyCustomerMarkupPercentMultipleOf)
+})
+
+export const updatePricingSettingsResponseCustomerMarkupPercentMin = 0;
+export const updatePricingSettingsResponseCustomerMarkupPercentMax = 1000;
+export const updatePricingSettingsResponseCustomerMarkupPercentMultipleOf = 0.01;
+
+
+
+export const UpdatePricingSettingsResponse = zod.object({
+  "customerMarkupPercent": zod.number().min(updatePricingSettingsResponseCustomerMarkupPercentMin).max(updatePricingSettingsResponseCustomerMarkupPercentMax).multipleOf(updatePricingSettingsResponseCustomerMarkupPercentMultipleOf)
+})
+
+
+/**
  * @summary Get dashboard statistics
  */
 export const GetDashboardResponse = zod.object({

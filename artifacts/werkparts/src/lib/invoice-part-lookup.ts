@@ -1,16 +1,42 @@
 import type { CrossReference, Part } from "@workspace/api-client-react";
 
-const CUSTOMER_PRICE_FACTOR = 0.6;
+export const DEFAULT_CUSTOMER_MARKUP_PERCENT = 40;
 
 const normalizePartNumber = (value: string) => value.trim().toLowerCase();
 
-export const getCustomerPrice = (part: Part): string => {
+export const getCustomerPrice = (
+  part: Pick<Part, "priceEach">,
+  markupPercent = DEFAULT_CUSTOMER_MARKUP_PERCENT,
+): string => {
   if (part.priceEach == null || part.priceEach.trim() === "") return "";
 
   const priceEach = Number(part.priceEach);
-  return Number.isFinite(priceEach)
-    ? (priceEach / CUSTOMER_PRICE_FACTOR).toFixed(2)
-    : "";
+  if (
+    !Number.isFinite(priceEach) ||
+    !Number.isFinite(markupPercent) ||
+    priceEach < 0 ||
+    markupPercent < 0
+  ) {
+    return "";
+  }
+
+  return (priceEach * (1 + markupPercent / 100)).toFixed(2);
+};
+
+export const getCostFromCustomerPrice = (
+  customerPrice: number,
+  markupPercent = DEFAULT_CUSTOMER_MARKUP_PERCENT,
+): string | null => {
+  const multiplier = 1 + markupPercent / 100;
+  if (
+    !Number.isFinite(customerPrice) ||
+    !Number.isFinite(multiplier) ||
+    customerPrice < 0 ||
+    multiplier <= 0
+  ) {
+    return null;
+  }
+  return (customerPrice / multiplier).toFixed(4);
 };
 
 export const findInvoicePart = (

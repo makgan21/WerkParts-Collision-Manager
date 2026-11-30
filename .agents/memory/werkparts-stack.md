@@ -38,13 +38,13 @@ Fixed to `top-[5%]` with no translate-y, plus `max-h-[90vh] overflow-y-auto` for
 - Added `msrpPrice` and `ourCost` fields (nullable numeric)
 - CSV import: client-side parse, POST each row; headers: Part Number, Description, Category, Unit Price, MSRP Price, Our Cost
 
-## Gross profit cost rule
-- `parts.priceEach` is the shop's unit cost; customer pricing targets a 40% gross margin.
-- For historical line items without a matched catalog cost, estimate unit cost at 60% of sale price and mark it as estimated.
+## Customer pricing and gross profit rules
+- `parts.priceEach` is unit cost. Default customer markup is 40% (`cost × 1.40`), configurable per shop; saved invoice prices are not recalculated.
+- For historical line items without a matched catalog cost, estimate unit cost at 60% of sale price, representing a 40% gross margin, and mark it as estimated.
 
-**Why:** The user chose a 40% margin estimate so reports reflect profit rather than invoice sales.
+**Why:** The user specified a 40% markup for customer pricing and separately chose a 40% gross-margin estimate for historical report costs.
 
-**How to apply:** Keep a cost snapshot with each invoice item; prefer that snapshot for history and visibly identify estimated costs in reports.
+**How to apply:** Do not confuse markup with gross margin. Keep a cost snapshot with each invoice item; prefer that snapshot for history and visibly identify estimated costs in reports.
 
 ## Technicians / Insurance Companies
 - Tables: `technicians`, `insurance_companies` in DB

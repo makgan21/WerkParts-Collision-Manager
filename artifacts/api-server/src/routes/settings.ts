@@ -16,6 +16,9 @@ import {
   UpdateInsuranceCompanyParams,
   DeleteInsuranceCompanyParams,
   UpdateShopProfileBody,
+  GetPricingSettingsResponse,
+  UpdatePricingSettingsBody,
+  UpdatePricingSettingsResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -59,6 +62,45 @@ router.put("/shop-profile", async (req, res): Promise<void> => {
     .returning({ logoDataUrl: shopProfileTable.logoDataUrl });
 
   res.json({ logoDataUrl: profile.logoDataUrl });
+});
+
+// ── Customer pricing ──────────────────────────────────────────────────────────
+
+router.get("/pricing-settings", async (_req, res): Promise<void> => {
+  const [profile] = await db
+    .select({ customerMarkupPercent: shopProfileTable.customerMarkupPercent })
+    .from(shopProfileTable)
+    .where(eq(shopProfileTable.id, 1));
+
+  res.json(
+    GetPricingSettingsResponse.parse({
+      customerMarkupPercent: Number(profile?.customerMarkupPercent ?? 40),
+    }),
+  );
+});
+
+router.put("/pricing-settings", async (req, res): Promise<void> => {
+  const parsed = UpdatePricingSettingsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const customerMarkupPercent = parsed.data.customerMarkupPercent.toFixed(2);
+  const [profile] = await db
+    .insert(shopProfileTable)
+    .values({ id: 1, customerMarkupPercent })
+    .onConflictDoUpdate({
+      target: shopProfileTable.id,
+      set: { customerMarkupPercent },
+    })
+    .returning({ customerMarkupPercent: shopProfileTable.customerMarkupPercent });
+
+  res.json(
+    UpdatePricingSettingsResponse.parse({
+      customerMarkupPercent: Number(profile.customerMarkupPercent),
+    }),
+  );
 });
 
 // ── Technicians ──────────────────────────────────────────────────────────────

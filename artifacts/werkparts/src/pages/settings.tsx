@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useListTechnicians, useCreateTechnician, useUpdateTechnician, useDeleteTechnician,
   useListInsuranceCompanies, useCreateInsuranceCompany, useUpdateInsuranceCompany, useDeleteInsuranceCompany,
   useListSuppliers, useCreateSupplier, useUpdateSupplier, useDeleteSupplier,
   getListTechniciansQueryKey, getListInsuranceCompaniesQueryKey, getListSuppliersQueryKey,
   useGetShopProfile, useUpdateShopProfile, getGetShopProfileQueryKey,
+  useGetPricingSettings, useUpdatePricingSettings, getGetPricingSettingsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,12 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Settings as SettingsIcon, Users, ShieldCheck, Truck, Sun, Moon, Plus, Edit2, Trash2, ImagePlus } from "lucide-react";
+import { Settings as SettingsIcon, Users, ShieldCheck, Truck, Sun, Moon, Plus, Edit2, Trash2, ImagePlus, Percent } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/lib/theme";
+import { formatCurrency } from "@/lib/utils";
 
-type Tab = "technicians" | "insurance" | "suppliers" | "branding" | "theme";
+type Tab = "technicians" | "insurance" | "suppliers" | "pricing" | "branding" | "theme";
 
 function LogoSection() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -149,6 +151,100 @@ function LogoSection() {
           <p className="text-xs text-muted-foreground">
             You can upload a shop’s logo yourself before handing over its installation, or the shop can set it here later.
           </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function PricingSection() {
+  const [markup, setMarkup] = useState("");
+  const queryClient = useQueryClient();
+  const { data: pricing, isLoading, isError } = useGetPricingSettings();
+
+  useEffect(() => {
+    if (pricing) setMarkup(String(pricing.customerMarkupPercent));
+  }, [pricing?.customerMarkupPercent]);
+
+  const updatePricing = useUpdatePricingSettings({
+    mutation: {
+      onSuccess: (data) => {
+        queryClient.setQueryData(getGetPricingSettingsQueryKey(), data);
+        toast.success("Customer markup saved");
+      },
+      onError: (error: any) =>
+        toast.error(error?.error || "Could not save customer markup"),
+    },
+  });
+
+  const markupPercent = Number(markup);
+  const isValidMarkup =
+    markup.trim() !== "" &&
+    Number.isFinite(markupPercent) &&
+    markupPercent >= 0 &&
+    markupPercent <= 1000;
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!isValidMarkup) {
+      toast.error("Enter a markup between 0% and 1,000%.");
+      return;
+    }
+    updatePricing.mutate({ data: { customerMarkupPercent: markupPercent } });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-xl font-black uppercase tracking-tight">Customer Pricing</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Set the markup used to calculate customer prices from each part&apos;s cost.
+        </p>
+      </div>
+      <Card>
+        <CardContent className="space-y-5 p-6">
+          {isError && (
+            <p className="text-sm text-destructive">
+              Could not load pricing settings. Refresh the page and try again.
+            </p>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="max-w-xs space-y-2">
+              <Label htmlFor="customerMarkupPercent">Default markup</Label>
+              <div className="relative">
+                <Input
+                  id="customerMarkupPercent"
+                  type="number"
+                  min="0"
+                  max="1000"
+                  step="0.01"
+                  className="pr-9"
+                  value={markup}
+                  onChange={(event) => setMarkup(event.target.value)}
+                  disabled={isLoading || isError || updatePricing.isPending}
+                  required
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+                  %
+                </span>
+              </div>
+              {isValidMarkup && (
+                <p className="text-xs text-muted-foreground">
+                  A $10.00 cost becomes {formatCurrency((10 * (1 + markupPercent / 100)).toFixed(2))}.
+                </p>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              This updates customer prices throughout the parts catalog and the default price on new invoices.
+              Saved invoice prices are not changed.
+            </p>
+            <Button
+              type="submit"
+              disabled={!isValidMarkup || isLoading || isError || updatePricing.isPending}
+            >
+              {updatePricing.isPending ? "Saving…" : "Save Pricing"}
+            </Button>
+          </form>
         </CardContent>
       </Card>
     </div>
@@ -432,6 +528,7 @@ export default function Settings() {
     { key: "technicians", label: "Technicians", icon: Users },
     { key: "insurance", label: "Insurance", icon: ShieldCheck },
     { key: "suppliers", label: "Suppliers", icon: Truck },
+    { key: "pricing", label: "Pricing", icon: Percent },
     { key: "branding", label: "Invoice Logo", icon: ImagePlus },
     { key: "theme", label: "Appearance", icon: Sun },
   ];
@@ -442,17 +539,17 @@ export default function Settings() {
         <SettingsIcon className="w-7 h-7 text-primary" />
         <div>
           <h1 className="text-3xl font-black uppercase tracking-tight">Settings</h1>
-          <p className="text-muted-foreground">Manage shop branding, technicians, insurers, suppliers, and appearance.</p>
+          <p className="text-muted-foreground">Manage customer pricing, shop branding, technicians, insurers, suppliers, and appearance.</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="flex gap-0.5 overflow-x-auto border-b border-border">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-bold uppercase tracking-wider border-b-2 transition-colors -mb-px ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors -mb-px ${
               tab === t.key
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -492,6 +589,8 @@ export default function Settings() {
       )}
 
       {tab === "suppliers" && <SuppliersSection />}
+
+      {tab === "pricing" && <PricingSection />}
 
       {tab === "branding" && <LogoSection />}
 

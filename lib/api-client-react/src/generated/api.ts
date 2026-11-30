@@ -36,6 +36,8 @@ import type {
   Part,
   PartInput,
   PartUpdate,
+  PricingSettings,
+  PricingSettingsInput,
   Reports,
   ShopProfile,
   ShopProfileInput,
@@ -2365,6 +2367,154 @@ export const useUpdateShopProfile = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateShopProfileMutationOptions(options));
+    }
+
+export const getGetPricingSettingsUrl = () => {
+
+
+
+
+  return `/api/pricing-settings`
+}
+
+/**
+ * @summary Get customer pricing settings
+ */
+export const getPricingSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<PricingSettings> => {
+
+  return customFetch<PricingSettings>(getGetPricingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPricingSettingsQueryKey = () => {
+    return [
+    `/api/pricing-settings`
+    ] as const;
+    }
+
+
+export const getGetPricingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getPricingSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPricingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPricingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPricingSettings>>> = ({ signal }) => getPricingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPricingSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPricingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getPricingSettings>>>
+export type GetPricingSettingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get customer pricing settings
+ */
+
+export function useGetPricingSettings<TData = Awaited<ReturnType<typeof getPricingSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPricingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPricingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePricingSettingsUrl = () => {
+
+
+
+
+  return `/api/pricing-settings`
+}
+
+/**
+ * @summary Update the default customer markup
+ */
+export const updatePricingSettings = async (pricingSettingsInput: PricingSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<PricingSettings> => {
+
+  return customFetch<PricingSettings>(getUpdatePricingSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(pricingSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdatePricingSettingsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePricingSettings>>, TError,{data: BodyType<PricingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePricingSettings>>, TError,{data: BodyType<PricingSettingsInput>}, TContext> => {
+
+const mutationKey = ['updatePricingSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePricingSettings>>, {data: BodyType<PricingSettingsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updatePricingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePricingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updatePricingSettings>>>
+    export type UpdatePricingSettingsMutationBody = BodyType<PricingSettingsInput>
+    export type UpdatePricingSettingsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update the default customer markup
+ */
+export const useUpdatePricingSettings = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePricingSettings>>, TError,{data: BodyType<PricingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePricingSettings>>,
+        TError,
+        {data: BodyType<PricingSettingsInput>},
+        TContext
+      > => {
+      return useMutation(getUpdatePricingSettingsMutationOptions(options));
     }
 
 export const getGetDashboardUrl = () => {
