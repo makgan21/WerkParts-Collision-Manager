@@ -2,16 +2,17 @@
 
 All notable changes to **Hardware Pit** are documented here.
 
-## Version 1.0.1 - Few other changes (Planned)
+## Version 1.0.1 - Quality of life changes and an updater
 
 ### Added
 
 - Add a markup setting into the settings (defaults to 40%)
-- Lock down the portable app
+- Removed the "windows" menus
+- Added a updater. It checks the github repo for the latest release. It it finds one, a window pops up in the lower left corner with a download link.
 
 ### Improved
 
-- Change how the customer price is calculated
+- How the customer price is calculated
 - Make reports more interactive with the ability to view all the way down to individual invoices
 
 ## Version 1.0.0 - Hardware Pit Portable Desktop Release
