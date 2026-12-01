@@ -587,12 +587,12 @@ export default function Settings() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-0.5 overflow-x-auto border-b border-border">
+      <div className="grid grid-cols-1 gap-x-1 border-b border-border sm:grid-cols-2 lg:grid-cols-4">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors -mb-px ${
+            className={`flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 text-[10px] font-bold uppercase tracking-wide border-b-2 transition-colors -mb-px sm:text-xs ${
               tab === t.key
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"

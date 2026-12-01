@@ -1,13 +1,72 @@
-import { app, BrowserWindow, dialog } from "electron";
+import { app, BrowserWindow, dialog, shell } from "electron";
 import express from "express";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
+import { findNewerGitHubRelease, type GitHubRelease } from "./desktop-release-updates";
 
 let mainWindow: BrowserWindow | null = null;
 let server: Server | null = null;
 let closeDatabase: (() => void) | null = null;
+
+const githubRepositoryPath = "/makgan21/WerkParts-Collision-Manager/releases/";
+
+function isTrustedReleaseUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "github.com" &&
+      url.pathname.startsWith(githubRepositoryPath)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function findPortableAsset(release: GitHubRelease) {
+  const executableAssets = release.assets.filter(
+    (asset) =>
+      /\.exe$/i.test(asset.name) &&
+      !/(setup|installer|nsis)/i.test(asset.name),
+  );
+  return (
+    executableAssets.find((asset) => /hardware[ ._-]*pit/i.test(asset.name)) ??
+    executableAssets.find((asset) => /portable/i.test(asset.name)) ??
+    executableAssets[0]
+  );
+}
+
+async function checkForReleaseUpdate(window: BrowserWindow): Promise<void> {
+  if (!app.isPackaged || window.isDestroyed()) return;
+
+  const currentVersion = app.getVersion();
+  const release = await findNewerGitHubRelease(currentVersion);
+  if (!release || window.isDestroyed()) return;
+
+  const asset = findPortableAsset(release);
+  const downloadUrl = asset?.browserDownloadUrl ?? release.htmlUrl;
+  if (!isTrustedReleaseUrl(downloadUrl)) return;
+
+  const details = asset
+    ? `Release version: ${release.tagName}\nInstalled version: ${currentVersion}\nFile: ${asset.name}\nSize: ${(asset.size / 1024 / 1024).toFixed(1)} MB`
+    : `Release version: ${release.tagName}\nInstalled version: ${currentVersion}\nOpen the GitHub release page to choose a download.`;
+  const { response } = await dialog.showMessageBox(window, {
+    type: "info",
+    title: "Hardware Pit update available",
+    message: `${release.name} is available.`,
+    detail: details,
+    buttons: [asset ? "Download update" : "View release", "Not now"],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+
+  if (response === 0) {
+    await shell.openExternal(downloadUrl);
+  }
+}
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -66,7 +125,7 @@ if (!hasSingleInstanceLock) {
       const address = server.address() as AddressInfo;
       const appUrl = `http://127.0.0.1:${address.port}`;
 
-      mainWindow = new BrowserWindow({
+      const window = new BrowserWindow({
         title: "Hardware Pit",
         icon: path.join(app.getAppPath(), "dist", "public", "hardware-pit-icon.png"),
         width: 1440,
@@ -80,16 +139,20 @@ if (!hasSingleInstanceLock) {
           sandbox: true,
         },
       });
+      mainWindow = window;
 
-      mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-      mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
+      window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      window.webContents.on("will-navigate", (event, targetUrl) => {
         if (!targetUrl.startsWith(appUrl)) event.preventDefault();
       });
-      mainWindow.once("ready-to-show", () => mainWindow?.show());
-      mainWindow.on("closed", () => {
+      window.once("ready-to-show", () => window.show());
+      window.on("closed", () => {
         mainWindow = null;
       });
-      await mainWindow.loadURL(appUrl);
+      await window.loadURL(appUrl);
+      void checkForReleaseUpdate(window).catch(() => {
+        // A failed online check must never prevent the local app from opening.
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown startup error";
       dialog.showErrorBox("Hardware Pit could not start", message);

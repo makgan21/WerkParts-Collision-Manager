@@ -52,6 +52,7 @@ Hardware Pit is a fastener-invoicing and parts-management app for collision repa
 - **Parts Catalog** — manage on-hand fastener inventory (clips, retainers, nuts, bolts) with part numbers, pricing, and stock quantities
 - **Settings** — separate tabs for Technicians, Insurance Companies, and Suppliers; Shop Settings combines customer pricing, invoice logo, and appearance
 - **Reports** — Technician Usage, Gross Profit, Insurance Company Usage, and Fastener Usage, each drillable from year to month to day to invoices and printable
+- **Desktop updates** — packaged Windows app checks published GitHub releases at startup and offers the portable executable when a newer version is available
 - **Invoice Logo** — set, replace, or remove a logo for the local shop's printed invoices
 
 ## User preferences
