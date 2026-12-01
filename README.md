@@ -28,22 +28,33 @@ The application is built with Electron and React, with a local SQLite database f
 
 ## Windows Builds
 
+Windows desktop builds are generated from the `artifacts/werkparts` directory.
+
 The project supports two Windows distribution formats.
 
 ### Portable application
 
 ```bash
+cd artifacts/werkparts
 pnpm run desktop:portable:win
 ```
 
 ### Windows installer
 
 ```bash
+cd artifacts/werkparts
 pnpm run desktop:installer:win
 ```
 
-Build output is generated in the application's `release` directory.
+Build output is generated in:
 
+`artifacts/werkparts/release/`
+
+The portable executable is named using the following format:
+
+`Hardware.Pit.v<version>.exe`
+
+The version number is controlled by the `version` field in `artifacts/werkparts/package.json`.
 ## Development
 
 Install dependencies using pnpm:
