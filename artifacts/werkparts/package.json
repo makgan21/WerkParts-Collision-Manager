@@ -1,6 +1,6 @@
 {
   "name": "@workspace/werkparts",
-  "version": "0.0.0",
+  "version": "1.0.1",
   "description": "Hardware Pit helps collision repair shops manage fastener parts and invoices.",
   "private": true,
   "type": "module",
@@ -88,6 +88,7 @@
   "build": {
     "appId": "com.werkheiser.werkparts",
     "productName": "Hardware Pit",
+    "artifactName": "Hardware.Pit.v${version}.${ext}",
     "asar": true,
     "directories": {
       "output": "release"

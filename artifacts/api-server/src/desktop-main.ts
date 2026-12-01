@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import express from "express";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import type { Server } from "node:http";
@@ -103,6 +103,7 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     try {
+      Menu.setApplicationMenu(null);
       process.env.NODE_ENV = "production";
       const portableDirectory = process.env.PORTABLE_EXECUTABLE_DIR;
       const databaseDirectory = portableDirectory
@@ -154,6 +155,7 @@ if (!hasSingleInstanceLock) {
         height: 960,
         minWidth: 980,
         minHeight: 680,
+        autoHideMenuBar: true,
         show: false,
         webPreferences: {
           preload: path.join(__dirname, "preload.cjs"),
@@ -163,6 +165,7 @@ if (!hasSingleInstanceLock) {
         },
       });
       mainWindow = window;
+      window.removeMenu();
 
       window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
       window.webContents.on("will-navigate", (event, targetUrl) => {
