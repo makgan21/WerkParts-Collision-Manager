@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { LayoutDashboard, FileText, Wrench, Settings, BarChart2 } from "lucide-react";
 import hardwarePitLogo from "@/assets/hardware-pit-logo.jpg";
+import { DesktopUpdatePrompt } from "./desktop-update-prompt";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -49,6 +50,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="px-3 pb-4 border-t border-sidebar-border/50 pt-3">
+          <DesktopUpdatePrompt />
           <Link
             href="/settings"
             className={`flex items-center gap-3 px-3 py-2.5 rounded-sm transition-colors text-sm font-bold uppercase tracking-wider ${

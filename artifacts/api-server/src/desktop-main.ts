@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import express from "express";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import type { Server } from "node:http";
@@ -9,6 +9,13 @@ import { findNewerGitHubRelease, type GitHubRelease } from "./desktop-release-up
 let mainWindow: BrowserWindow | null = null;
 let server: Server | null = null;
 let closeDatabase: (() => void) | null = null;
+type AvailableUpdate = {
+  releaseName: string;
+  releaseVersion: string;
+  downloadUrl: string;
+  fileName: string | null;
+};
+let availableUpdate: AvailableUpdate | null | undefined;
 
 const githubRepositoryPath = "/makgan21/WerkParts-Collision-Manager/releases/";
 
@@ -38,35 +45,50 @@ function findPortableAsset(release: GitHubRelease) {
   );
 }
 
-async function checkForReleaseUpdate(window: BrowserWindow): Promise<void> {
-  if (!app.isPackaged || window.isDestroyed()) return;
+async function getAvailableUpdate(): Promise<AvailableUpdate | null> {
+  if (!app.isPackaged) return null;
+  if (availableUpdate !== undefined) return availableUpdate;
 
-  const currentVersion = app.getVersion();
-  const release = await findNewerGitHubRelease(currentVersion);
-  if (!release || window.isDestroyed()) return;
+  const release = await findNewerGitHubRelease(app.getVersion());
+  if (!release) {
+    availableUpdate = null;
+    return null;
+  }
 
   const asset = findPortableAsset(release);
   const downloadUrl = asset?.browserDownloadUrl ?? release.htmlUrl;
-  if (!isTrustedReleaseUrl(downloadUrl)) return;
-
-  const details = asset
-    ? `Release version: ${release.tagName}\nInstalled version: ${currentVersion}\nFile: ${asset.name}\nSize: ${(asset.size / 1024 / 1024).toFixed(1)} MB`
-    : `Release version: ${release.tagName}\nInstalled version: ${currentVersion}\nOpen the GitHub release page to choose a download.`;
-  const { response } = await dialog.showMessageBox(window, {
-    type: "info",
-    title: "Hardware Pit update available",
-    message: `${release.name} is available.`,
-    detail: details,
-    buttons: [asset ? "Download update" : "View release", "Not now"],
-    defaultId: 0,
-    cancelId: 1,
-    noLink: true,
-  });
-
-  if (response === 0) {
-    await shell.openExternal(downloadUrl);
+  if (!isTrustedReleaseUrl(downloadUrl)) {
+    availableUpdate = null;
+    return null;
   }
+
+  availableUpdate = {
+    releaseName: release.name,
+    releaseVersion: release.tagName,
+    downloadUrl,
+    fileName: asset?.name ?? null,
+  };
+  return availableUpdate;
 }
+
+ipcMain.handle("hardware-pit:update:available", async () => {
+  try {
+    return await getAvailableUpdate();
+  } catch {
+    return null;
+  }
+});
+
+ipcMain.handle("hardware-pit:update:download", async () => {
+  try {
+    const update = await getAvailableUpdate();
+    if (!update || !isTrustedReleaseUrl(update.downloadUrl)) return false;
+    await shell.openExternal(update.downloadUrl);
+    return true;
+  } catch {
+    return false;
+  }
+});
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -134,6 +156,7 @@ if (!hasSingleInstanceLock) {
         minHeight: 680,
         show: false,
         webPreferences: {
+          preload: path.join(__dirname, "preload.cjs"),
           contextIsolation: true,
           nodeIntegration: false,
           sandbox: true,
@@ -150,9 +173,6 @@ if (!hasSingleInstanceLock) {
         mainWindow = null;
       });
       await window.loadURL(appUrl);
-      void checkForReleaseUpdate(window).catch(() => {
-        // A failed online check must never prevent the local app from opening.
-      });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown startup error";
       dialog.showErrorBox("Hardware Pit could not start", message);

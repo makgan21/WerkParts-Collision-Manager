@@ -16,6 +16,7 @@ await mkdir(outputDirectory, { recursive: true });
 await esbuild({
   entryPoints: {
     main: path.resolve(apiDirectory, "src/desktop-main.ts"),
+    preload: path.resolve(apiDirectory, "src/desktop-preload.ts"),
   },
   platform: "node",
   bundle: true,
