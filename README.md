@@ -55,6 +55,7 @@ The portable executable is named using the following format:
 `Hardware.Pit.v<version>.exe`
 
 The version number is controlled by the `version` field in `artifacts/werkparts/package.json`.
+
 ## Development
 
 Install dependencies using pnpm:
@@ -79,13 +80,13 @@ pnpm run build
 
 Hardware Pit uses a local SQLite database.
 
-The application includes catalog seed data in the current development build. Future public distribution plans may change how catalog data is supplied.
+An initial catalog database is included with the application and copied into the local application data directory on first launch. Application data is stored locally using SQLite.
 
 ## Project Status
 
 Hardware Pit is under active development.
 
-**Current milestone:** v1.0.0 — Portable desktop application.
+**Current release:** v1.0.1 — Portable Windows desktop application.
 
 ## License
 
